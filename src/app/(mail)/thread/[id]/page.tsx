@@ -5,6 +5,7 @@ import { ArrowLeft, Paperclip, Reply, Forward } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/Button";
 import { ThreadActions } from "@/components/mail/ThreadActions";
+import { MessageBody } from "@/components/mail/MessageBody";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function ThreadPage({ params }: { params: { id: string } })
         </p>
       )}
 
-      <div className="vx-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div className="vx-scroll vx-selectable flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {(messages ?? []).map((m) => (
           <article
             key={m.id}
@@ -65,11 +66,11 @@ export default async function ThreadPage({ params }: { params: { id: string } })
               <time className="shrink-0 text-xs text-ink-500">{format(new Date(m.created_at), "MMM d, h:mm a")}</time>
             </div>
 
-            {m.body_html ? (
-              <div className="vx-keep prose prose-sm max-w-none text-ink-900 dark:rounded-lg dark:bg-white dark:p-3 [--tw-prose-body:theme(colors.ink.900)] [--tw-prose-headings:theme(colors.ink.900)] [--tw-prose-bold:theme(colors.ink.900)] [--tw-prose-lead:theme(colors.ink.800)] [--tw-prose-counters:theme(colors.ink.700)] [--tw-prose-bullets:theme(colors.ink.700)] [--tw-prose-quotes:theme(colors.ink.800)] [--tw-prose-quote-borders:theme(colors.ink.300)] [--tw-prose-links:theme(colors.brand.700)]" dangerouslySetInnerHTML={{ __html: m.body_html }} />
-            ) : (
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-900">{m.body_text}</p>
-            )}
+            <MessageBody
+              html={m.body_html}
+              text={m.body_text}
+              className={m.body_html ? "vx-keep prose prose-sm max-w-none text-ink-900 dark:rounded-lg dark:bg-white dark:p-3 [--tw-prose-body:theme(colors.ink.900)] [--tw-prose-headings:theme(colors.ink.900)] [--tw-prose-bold:theme(colors.ink.900)] [--tw-prose-lead:theme(colors.ink.800)] [--tw-prose-counters:theme(colors.ink.700)] [--tw-prose-bullets:theme(colors.ink.700)] [--tw-prose-quotes:theme(colors.ink.800)] [--tw-prose-quote-borders:theme(colors.ink.300)] [--tw-prose-links:theme(colors.brand.700)]" : undefined}
+            />
 
             {(m.attachments ?? []).length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2 border-t border-ink-100 pt-3">

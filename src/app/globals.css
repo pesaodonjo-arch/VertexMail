@@ -141,3 +141,14 @@ body {
   .vx-table td.vx-full { display: block; text-align: left; padding: 0; }
   .vx-table td.vx-empty { display: block; text-align: center; }
 }
+
+/* Message content must be selectable / copyable (long-press on mobile, incl. the Android WebView). */
+.vx-selectable,
+.vx-selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.vx-selectable a { -webkit-user-drag: none; }
+/* Buttons keep native-feeling taps: no accidental text selection when pressing them. */
+.vx-selectable button { -webkit-user-select: none; user-select: none; }
