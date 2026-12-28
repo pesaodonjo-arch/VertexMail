@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, PenSquare, Power, Shield, UserRound, X } from "lucide-react";
 import clsx from "clsx";
 import { folders } from "./folders";
+import { Avatar } from "@/components/ui/Avatar";
 import { VertexMark } from "@/components/ui/VertexMark";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
@@ -37,7 +38,19 @@ export function MenuButton() {
 }
 
 /** Gmail-style slide-in drawer from the left. Mobile only. */
-export function MobileDrawer({ isAdmin, mailboxAddress, userId }: { isAdmin: boolean; mailboxAddress: string; userId: string }) {
+export function MobileDrawer({
+  isAdmin,
+  mailboxAddress,
+  userId,
+  displayName,
+  avatarUrl,
+}: {
+  isAdmin: boolean;
+  mailboxAddress: string;
+  userId: string;
+  displayName?: string | null;
+  avatarUrl?: string | null;
+}) {
   const { open, setOpen } = useMobileNav();
   const pathname = usePathname();
   const { unread, restartApp } = useNotifications();
@@ -97,6 +110,14 @@ export function MobileDrawer({ isAdmin, mailboxAddress, userId }: { isAdmin: boo
             </button>
           </div>
         </div>
+
+        <Link href="/account" className="mx-3 mb-3 flex items-center gap-3 rounded-2xl bg-ink-50 px-3 py-3 active:bg-ink-100">
+          <Avatar src={avatarUrl} name={displayName || mailboxAddress} size={48} />
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-semibold text-ink-900">{displayName || mailboxAddress}</span>
+            {displayName && <span className="block truncate text-xs text-ink-500">{mailboxAddress}</span>}
+          </span>
+        </Link>
 
         <div className="px-4 pb-3">
           <Link

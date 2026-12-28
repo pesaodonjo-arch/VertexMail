@@ -5,6 +5,7 @@ import { MobileNavProvider, MobileDrawer, MobileComposeFab } from "@/components/
 import { NotificationProvider } from "@/components/notifications/NotificationProvider";
 import { AccountSync } from "@/components/accounts/AccountSync";
 import { NativePushRegister } from "@/components/mail/NativePushRegister";
+import { avatarPublicUrl } from "@/lib/profile";
 import { PoweredBy } from "@/components/ui/PoweredBy";
 
 export default async function MailLayout({ children }: { children: React.ReactNode }) {
@@ -33,6 +34,16 @@ export default async function MailLayout({ children }: { children: React.ReactNo
     redirect("/admin");
   }
 
+  // Own photo + name for the sidebar/drawer. Separate best-effort query so the app still
+  // loads if the profile migration (008) hasn't been run yet.
+  const { data: profile } = await supabase
+    .from("mailboxes")
+    .select("avatar_path, display_name")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+  const avatarUrl = avatarPublicUrl(profile?.avatar_path);
+  const displayName = profile?.display_name ?? null;
+
   const address = mailbox ? `${mailbox.local_part}@${(mailbox as any).domains.domain_name}` : user.email ?? "";
 
   // Starting point for the unread badge; NotificationProvider keeps it live from here.
@@ -53,12 +64,12 @@ export default async function MailLayout({ children }: { children: React.ReactNo
         <div className="flex h-dvh bg-ink-50">
           <AccountSync userId={user.id} label={address} />
           <NativePushRegister userId={user.id} />
-          <DesktopSidebar mailboxAddress={address} isAdmin={isAdmin} userId={user.id} />
+          <DesktopSidebar mailboxAddress={address} isAdmin={isAdmin} userId={user.id} displayName={displayName} avatarUrl={avatarUrl} />
           <div className="flex min-w-0 flex-1 flex-col">
             {children}
             <PoweredBy />
           </div>
-          <MobileDrawer isAdmin={isAdmin} mailboxAddress={address} userId={user.id} />
+          <MobileDrawer isAdmin={isAdmin} mailboxAddress={address} userId={user.id} displayName={displayName} avatarUrl={avatarUrl} />
           <MobileComposeFab />
         </div>
       </NotificationProvider>

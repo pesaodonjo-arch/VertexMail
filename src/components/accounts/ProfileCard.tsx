@@ -6,34 +6,8 @@ import { Camera, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { AvatarCropper } from "@/components/accounts/AvatarCropper";
 import { MAX_ABOUT_LENGTH, MAX_TITLE_LENGTH } from "@/lib/profile";
-
-/** Centre-crops the picked image to a square and shrinks it (so even big phone photos upload instantly). */
-async function resizeToSquare(file: File, size = 384): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error("That image type isn't supported. Try a JPG or PNG."));
-      img.src = url;
-    });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const sx = (img.naturalWidth - side) / 2;
-    const sy = (img.naturalHeight - side) / 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#ffffff"; // transparent PNGs get a white background (JPEG has no alpha)
-    ctx.fillRect(0, 0, size, size);
-    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't process that image."))), "image/jpeg", 0.88)
-    );
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 interface Props {
   name: string;
@@ -51,18 +25,23 @@ export function ProfileCard(props: Props) {
   const [jobTitle, setJobTitle] = useState(props.jobTitle ?? "");
   const [about, setAbout] = useState(props.about ?? "");
   const [share, setShare] = useState(props.shareInEmails);
+  const [cropFile, setCropFile] = useState<File | null>(null); // photo being cropped
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = ""; // lets the same file be picked again later
     if (!file) return;
     setMessage(null);
+    setCropFile(file); // opens the crop-and-zoom step
+  }
+
+  async function uploadCropped(blob: Blob) {
+    setCropFile(null);
     setUploading(true);
     try {
-      const blob = await resizeToSquare(file);
       const form = new FormData();
       form.append("file", blob, "avatar.jpg");
       const res = await fetch("/api/mail/profile/avatar", { method: "POST", body: form });
@@ -107,6 +86,7 @@ export function ProfileCard(props: Props) {
 
   return (
     <div className="rounded-xl border border-ink-200 bg-white p-4 shadow-panel">
+      {cropFile && <AvatarCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={(b) => void uploadCropped(b)} />}
       <p className="text-xs font-medium uppercase tracking-wide text-ink-500">Your profile</p>
 
       <div className="mt-3 flex items-center gap-4">
