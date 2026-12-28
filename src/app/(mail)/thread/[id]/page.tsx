@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/Button";
 import { ThreadActions } from "@/components/mail/ThreadActions";
 import { MessageBody } from "@/components/mail/MessageBody";
+import { SenderHeader } from "@/components/mail/SenderHeader";
+import { getProfilesByAddress, profileKey } from "@/lib/profiles-server";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,9 @@ export default async function ThreadPage({ params }: { params: { id: string } })
     .select("*, attachments(id, file_name, size_bytes, content_type, storage_path)")
     .eq("thread_id", params.id)
     .order("created_at", { ascending: true });
+
+  // Photos / job titles for anyone on this installation who appears in the conversation.
+  const profiles = await getProfilesByAddress((messages ?? []).flatMap((m) => [m.from_address, ...(m.to_addresses ?? [])]));
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -56,13 +61,13 @@ export default async function ThreadPage({ params }: { params: { id: string } })
             }
           >
             <div className="mb-2 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink-900">
-                  {m.direction === "outbound" ? "You" : m.from_address}
-                  {m.is_draft && <span className="ml-2 text-xs font-normal text-ink-500">(draft)</span>}
-                </p>
-                <p className="truncate text-xs text-ink-500">to {m.to_addresses?.join(", ")}</p>
-              </div>
+              <SenderHeader
+                address={m.from_address}
+                toLine={(m.to_addresses ?? []).join(", ")}
+                isYou={m.direction === "outbound"}
+                isDraft={!!m.is_draft}
+                profile={profiles[profileKey(m.from_address)] ?? null}
+              />
               <time className="shrink-0 text-xs text-ink-500">{format(new Date(m.created_at), "MMM d, h:mm a")}</time>
             </div>
 

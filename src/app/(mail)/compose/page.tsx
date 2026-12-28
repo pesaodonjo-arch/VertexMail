@@ -15,12 +15,12 @@ export const dynamic = "force-dynamic";
 export default async function ComposePage({
   searchParams,
 }: {
-  searchParams: { replyTo?: string; forwardFrom?: string };
+  searchParams: { replyTo?: string; forwardFrom?: string; to?: string };
 }) {
   const threadId = searchParams.replyTo ?? searchParams.forwardFrom;
   const mode = searchParams.replyTo ? "reply" : searchParams.forwardFrom ? "forward" : "new";
 
-  let initialTo = "";
+  let initialTo = (searchParams.to ?? "").slice(0, 320); // from "Write email" on a profile card
   let initialSubject = "";
   let initialBody = "";
   let validThreadId: string | undefined;

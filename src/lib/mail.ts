@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { ThreadListItem } from "@/components/mail/ThreadList";
+import { getProfilesByAddress, profileKey } from "@/lib/profiles-server";
 
 /**
  * Fetches threads for a folder, enriched with a one-line preview of the
@@ -77,7 +78,14 @@ export async function getThreadsForFolder(folder: string): Promise<ThreadListIte
     };
   });
 
+  // Photos/names for people on this installation (best effort, never blocks the list).
+  const profiles = await getProfilesByAddress(items.map((i) => i.counterparty));
+  const withProfiles: ThreadListItem[] = items.map((i) => {
+    const p = i.counterparty ? profiles[profileKey(i.counterparty)] : undefined;
+    return p ? { ...i, counterpartyName: p.name, counterpartyAvatar: p.avatarUrl } : i;
+  });
+
   return isSent
-    ? items.sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))
-    : items;
+    ? withProfiles.sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))
+    : withProfiles;
 }

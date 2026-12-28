@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getEmailProvider } from "@/lib/email-provider";
 import { formatFromName } from "@/lib/sender-name";
 import { resolveDomainProvider } from "@/lib/email-provider/resolve-for-domain";
+import { avatarPublicUrl, buildSenderCardHtml, textToHtml } from "@/lib/profile";
 import { ATTACHMENT_BUCKET, MAX_ATTACHMENTS, MAX_TOTAL_BYTES, isBlockedFileName } from "@/lib/attachments";
 
 // Reading attachments back from storage and handing them to the provider can
@@ -158,6 +159,28 @@ export async function POST(req: NextRequest) {
     // domain admin) — nothing else in this route uses elevated access.
     const override = await resolveDomainProvider(createAdminClient(), mailbox.domain_id);
     const provider = getEmailProvider(override);
+
+    // Profile card: if this mailbox has a photo and "share in emails" is on, add a small
+    // photo + name + title card to the bottom of the outgoing email. Best effort — if the
+    // profile columns don't exist yet (migration 008 not run) the email goes out as before.
+    // The saved copy in Sent keeps the original body, without the card.
+    let outgoingHtml = body.html;
+    try {
+      const { data: prof } = await createAdminClient()
+        .from("mailboxes")
+        .select("avatar_path, job_title, share_profile_in_emails")
+        .eq("id", mailbox.id)
+        .maybeSingle();
+      const avatarUrl = avatarPublicUrl(prof?.avatar_path);
+      if (prof?.share_profile_in_emails && avatarUrl && (body.html || body.text)) {
+        outgoingHtml =
+          (body.html ?? textToHtml(body.text ?? "")) +
+          buildSenderCardHtml({ name: mailbox.display_name ?? null, title: prof.job_title ?? null, address: fromAddress, avatarUrl });
+      }
+    } catch {
+      /* send without the card */
+    }
+
     const result = await provider.send({
       from: fromAddress,
       fromName: formatFromName(mailbox.display_name),
@@ -166,7 +189,7 @@ export async function POST(req: NextRequest) {
       bcc: body.bcc,
       subject: body.subject,
       text: body.text,
-      html: body.html,
+      html: outgoingHtml,
       inReplyTo,
       headers: references ? { References: references } : undefined,
       attachments: loaded.map((a) => ({

@@ -4,12 +4,15 @@ import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
 import clsx from "clsx";
 import { Star, Paperclip } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 
 export interface ThreadListItem {
   id: string;
   subject: string;
   preview?: string;
   counterparty?: string;
+  counterpartyName?: string | null;
+  counterpartyAvatar?: string | null;
   is_read: boolean;
   is_starred: boolean;
   last_message_at: string;
@@ -45,10 +48,11 @@ export function ThreadList({ threads, emptyLabel, emptyHint }: { threads: Thread
               )}
               aria-hidden
             />
+            <Avatar src={t.counterpartyAvatar} name={t.counterpartyName || t.counterparty || "?"} size={40} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <p className={clsx("truncate text-sm", !t.is_read ? "font-semibold text-ink-900" : "font-medium text-ink-700")}>
-                  {t.counterparty ?? "Unknown sender"}
+                  {t.counterpartyName ?? t.counterparty ?? "Unknown sender"}
                 </p>
                 <span className="shrink-0 text-xs text-ink-500">
                   {formatDistanceToNowStrict(new Date(t.last_message_at), { addSuffix: false })}

@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { FolderHeader } from "@/components/mail/FolderHeader";
 import { AccountSwitcher } from "@/components/accounts/AccountSwitcher";
 import { NotificationSettings } from "@/components/notifications/NotificationSettings";
+import { ProfileCard } from "@/components/accounts/ProfileCard";
+import { avatarPublicUrl } from "@/lib/profile";
 import { AppearanceCard } from "@/components/theme/AppearanceCard";
 import { ChangePasswordCard } from "@/components/accounts/ChangePasswordCard";
 
@@ -19,6 +21,13 @@ export default async function AccountPage() {
     .eq("auth_user_id", user!.id)
     .single();
 
+  // Profile fields live in their own query so the page still loads if migration 008 hasn't been run.
+  const { data: profile } = await supabase
+    .from("mailboxes")
+    .select("avatar_path, job_title, about, share_profile_in_emails")
+    .eq("auth_user_id", user!.id)
+    .maybeSingle();
+
   const address = mailbox ? `${mailbox.local_part}@${(mailbox as any).domains.domain_name}` : user?.email;
 
   return (
@@ -30,6 +39,17 @@ export default async function AccountPage() {
           <p className="mt-1 text-base font-semibold text-ink-900">{address}</p>
           {mailbox?.display_name && <p className="text-sm text-ink-500">{mailbox.display_name}</p>}
         </div>
+
+        {mailbox && (
+          <ProfileCard
+            name={mailbox.display_name ?? ""}
+            address={address ?? ""}
+            avatarUrl={avatarPublicUrl(profile?.avatar_path)}
+            jobTitle={profile?.job_title ?? null}
+            about={profile?.about ?? null}
+            shareInEmails={profile?.share_profile_in_emails ?? true}
+          />
+        )}
 
         <AppearanceCard />
 
